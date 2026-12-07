@@ -30,7 +30,7 @@ pub fn render_scene(camera: &Camera, width: u32, height: u32, shapes: &[Box<dyn 
 // trace ray for reflection
 fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light], background: Vec3) -> Vec3 {
 
-    if depth >= MAX_DEPTH {
+    if depth > MAX_DEPTH {
         return Vec3::ZERO;
     }
 
@@ -56,20 +56,21 @@ fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light],
     // direction from hit point to ray origin
     let view_direction = -ray.get_direction();
 
-    // get color from blinn phong shading
+    // get color from blinn phong shading, subtract k_m and k_t from it
     let local_color = material.shade_pixel(view_direction, &hit, shapes, lights);
-    let mut final_color = local_color;
+    let local_weight = (Vec3::ONE - material.k_m - material.k_t).max(Vec3::ZERO);
+    let mut final_color = local_weight * local_color;
+
+    let d = ray.get_direction().normalize();
+    let outward_normal = hit.n.normalize();
+
+    // t = epsilon, to avoid hitting the same surface it is leaving from
+    let t = 0.0001;
     
     // reflection
-    if material.k_m != Vec3::ZERO && depth < MAX_DEPTH {
-        let d = ray.get_direction().normalize();
-        let n = hit.n.normalize();
-
+    if material.k_m != Vec3::ZERO {
         // direction of reflection ray
-        let r = reflect(d, n);
-
-        // t = epsilon, to avoid hitting the same surface it is leaving from
-        let t = 0.0001;
+        let r = reflect(d, outward_normal);
         
         let reflected_ray = Ray::new(hit.p + t*r, r.normalize());
 
@@ -77,7 +78,32 @@ fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light],
         let reflected_color = trace_ray(&reflected_ray, depth + 1, shapes, lights, background);
 
         // more k_m, less k_d
-        final_color = (Vec3::ONE - material.k_m) * local_color + material.k_m * reflected_color;
+        final_color += material.k_m * reflected_color;
+    }
+
+    // refraction
+    if material.k_t != Vec3::ZERO {
+        let entering = d.dot(outward_normal) < 0.0;
+        // flip n_f to face incoming ray; eta air -> material if entering, material -> air if exiting
+        let (n_f, eta) = if entering {(outward_normal, 1.0 / material.ior)} else {(-outward_normal, material.ior / 1.0)};
+
+        let r = reflect(d, n_f);
+        let reflected_ray = Ray::new(hit.p + t*r, r.normalize());
+        let mut amount_reflected = 1.0; // total internal reflection
+
+        // calculate refracted direction with Snell's law
+        if let Some(refracted_direction) = refract(d, n_f, eta) {
+            // if there is refraction, calculate amt reflected w schlick
+            amount_reflected = schlick(fresnel_cos(d, refracted_direction, n_f, entering).clamp(0.0, 1.0), material.ior);
+
+            let refracted_ray = Ray::new(hit.p + t * refracted_direction, refracted_direction.normalize());
+
+            final_color += material.k_t * (1.0 - amount_reflected) * trace_ray(&refracted_ray, depth + 1, shapes, lights, background);
+        }
+
+        // if no refraction, amount_reflected = 1.0 -> total internal reflection
+        final_color += material.k_t * amount_reflected * trace_ray(&reflected_ray, depth + 1, shapes, lights, background);
+
     }
 
     final_color
@@ -86,4 +112,35 @@ fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light],
 // reflect the direction 'd' about the unit normal 'n'
 fn reflect(d: Vec3, n: Vec3) -> Vec3 {
     d - 2.0 * d.dot(n) * n
+}
+
+/// Refract unit direction `d` through the unit normal `n` (which faces the
+/// side `d` comes from). `eta` = n / n_t. None: no refracted direction exists.
+/// returns the direction of the refracted ray, unless it doesn't exist
+fn refract(d: Vec3, n: Vec3, eta: f32) -> Option<Vec3> {
+    let cos_theta = -d.dot(n); // > 0 for a ray coming in
+    let k = 1.0 - eta * eta * (1.0 - cos_theta * cos_theta); // check for total internal reflection
+    if k < 0.0 {
+        return None; // sin(phi) > 1 - see later
+    }
+    let tangent = eta * (d + cos_theta * n); // scaled tangent part
+    Some(tangent - k.sqrt() * n) // minus cos(phi) n
+}
+// glam has it too: d.refract(n, eta) returns Vec3::ZERO instead of None on TIR
+
+
+/// Schlick's approximation of the Fresnel reflectance R(theta)
+/// calculates how much is reflected (R) and how much is refracted (1 - R) from angle of incoming ray
+/// 'cos_theta': cosine of the angle on the AIR side (0..1); n_t`: IOR of the glass.
+fn schlick(cos_theta: f32, n_t: f32) -> f32 {
+    let r0 = ((n_t - 1.0) / (n_t + 1.0)).powi(2); // head on reflectance: 0.04 for glass
+    r0 + (1.0 - r0) * (1.0 - cos_theta).powi(5)
+}
+// glass: schlick(cos 0°) = 0.04, (cos 60°) = 0.07, (cos 80°) = 0.41, (cos 90°) = 1.00
+
+// which cosine to feed Schlick: going IN, the incident angle theta;
+//                               going OUT, the angle of the refracted ray t (that is the air side)
+fn fresnel_cos(d: Vec3, t: Vec3, n_f: Vec3, entering: bool) -> f32 {
+    // d: ray towards surface,  t: ray after refraction, n_f: normal 
+    if entering { -d.dot(n_f) } else { -t.dot(n_f) }
 }
