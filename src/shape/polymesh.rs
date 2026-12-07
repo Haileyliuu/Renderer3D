@@ -18,13 +18,13 @@ impl PolyMesh {
      }
 
      pub fn default() -> PolyMesh {
-        let light_gray = Material::new(Vec3::new(0.7, 0.7, 0.7), Vec3::new(0.1, 0.1, 0.1), 8.0, None);
+        let light_gray = Material::new(Vec3::new(0.7, 0.7, 0.7), Vec3::new(0.1, 0.1, 0.1), 8.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
         PolyMesh {vertices: Vec::<Vec3>::new(), triangles: Vec::<[u32; 3]>::new(), normals: Vec::<Vec3>::new(), normal_indices: Vec::<[u32; 3]>::new(), 
                 uvs: Vec::<Vec2>::new(), uv_indices: Vec::new(), transform: Mat4::IDENTITY, material: light_gray}
      }
 
      pub fn new_texture(texture: Texture) -> PolyMesh {
-        let material = Material::new(Vec3::new(0.7, 0.7, 0.7), Vec3::new(0.1, 0.1, 0.1), 8.0, Some(texture));
+        let material = Material::new(Vec3::new(0.7, 0.7, 0.7), Vec3::new(0.1, 0.1, 0.1), 8.0, Vec3::ZERO, Vec3::ZERO, 1.0, Some(texture));
         PolyMesh {vertices: Vec::<Vec3>::new(), triangles: Vec::<[u32; 3]>::new(), normals: Vec::<Vec3>::new(), normal_indices: Vec::<[u32; 3]>::new(), 
                 uvs: Vec::<Vec2>::new(), uv_indices: Vec::new(), transform: Mat4::IDENTITY, material}
      }

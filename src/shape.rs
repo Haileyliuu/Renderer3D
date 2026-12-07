@@ -22,7 +22,7 @@ pub struct Hit {
     pub t: f32,     // ray parameter at the hit
     pub p: Vec3,    // hit point = e + t * d
     pub n: Vec3,     // unit surface normal at p
-    pub uv: Option<Vec2>,
+    pub uv: Option<Vec2>, // u, v coordinates on texture, if there is one
 }
 
 impl Hit {

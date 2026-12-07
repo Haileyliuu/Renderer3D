@@ -5,25 +5,31 @@ use crate::{camera::Camera, film::Color, ray::Ray, shape::{Hit, Shape}, texture:
 pub struct Material {
     pub k_d: Vec3,      // diffuse color
     pub k_s: Vec3,      // specular color
-    pub p: f32,         // Phong exponent
+    pub p: f32,         // Phong exponent 
+    pub k_m: Vec3,      // mirror coefficient (0 = not a mirror)
+    pub k_t: Vec3,      // transparency (0 = opaque)
+    pub ior: f32,       // index of refraction (1.0 = air)
     pub texture: Option<Texture>
 }
 
 impl Material {
-    pub fn new(k_d: Vec3, k_s: Vec3, p: f32, texture: Option<Texture>) -> Material{
-        Material { k_d, k_s, p, texture}
+    const MAX_DEPTH: i32 = 4;
+
+    pub fn new(k_d: Vec3, k_s: Vec3, p: f32, k_m: Vec3, k_t: Vec3, ior: f32, texture: Option<Texture>) -> Material{
+        
+        Material { k_d, k_s, p, k_m, k_t, ior, texture}
     }
 
     // uses Blinn Phong shading to shade pixel 
-    pub fn shade_pixel(&self, camera: &Camera, hit: &Hit, shapes: &[Box<dyn Shape>], lights: &[Light]) -> Color {
+    pub fn shade_pixel(&self, view_direction: Vec3, hit: &Hit, shapes: &[Box<dyn Shape>], lights: &[Light]) -> Vec3 {
         // Blinn Phong: L = ka Ia + sum(kd I max(0, n · l) + ks I max(0, n · h)^p)
         // Get p, n, and the material: ka, kd, ks, p
         
         // normalize n
         let n = hit.n.normalize();
         
-        // compute v, the unit vector from p toward the eye
-        let v = (camera.eye - hit.p).normalize();
+        // compute v, the unit vector toward where ray came from (before: from hitpoint to eye of camera)
+        let v = view_direction.normalize();
 
         // first term ambient: ka Ia 
         // ka = kd; Ia = a small constant, light from everywhere
@@ -64,12 +70,11 @@ impl Material {
             }
         }
         
-        // clamp L between [0, 1]
-        L = L.clamp(Vec3::ZERO, Vec3::ONE);
+        // clamp L between [0, 1], move clamp to after calculate reflection, in render.rs
+        //L = L.clamp(Vec3::ZERO, Vec3::ONE);
 
         // return the color of the pixel
-        let colorL = Color::new(L.x, L.y, L.z, 1.0);
-        return  colorL;
+        return L;
 
     }
 }

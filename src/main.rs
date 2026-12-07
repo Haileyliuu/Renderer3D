@@ -1,4 +1,4 @@
-use crate::film::Color;
+use glam::Vec3;
 
 mod ray;
 mod camera;
@@ -18,15 +18,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let width = 1024;
     let height = 768;
 
-    //let scene = scenes::test_shapes::create()?;
+    let scene = scenes::test_shapes::create()?;
     //let scene = scenes::table_vase::create()?;
-    let scene = scenes::earth::create()?;
+    //let scene = scenes::earth::create()?;
 
-    let gray_background = Color::new(0.2, 0.2, 0.2, 1.0);
-    let black_background = Color::new(0.0, 0.0, 0.0, 1.0);
+    let gray_background = Vec3::new(0.2, 0.2, 0.2);
+    let black_background = Vec3::new(0.0, 0.0, 0.0);
 
     for (i, camera) in scene.cameras.iter().enumerate() {
-        let film = render::render_scene(&camera, width, height, &scene.shapes, &scene.lights, black_background);
+        let film = render::render_scene(&camera, width, height, &scene.shapes, &scene.lights, gray_background);
         let filename = format!("images/image{}.png", i+1);
         film.save(&filename);
     }

@@ -1,4 +1,3 @@
-use glam::Vec3;
 use crate::{camera::Camera, material::{Light}, shape::Shape};
 
 pub struct Scene {
