@@ -16,7 +16,7 @@ pub fn render_scene(camera: &Camera, width: u32, height: u32, shapes: &[Box<dyn 
 
             let ray = camera.get_ray(s,t);
 
-            let mut color_vec = trace_ray(&ray, 0, shapes, lights, background);
+            let mut color_vec = trace_ray(&ray, 0, shapes, lights, background, None);
             color_vec = color_vec.clamp(Vec3::ZERO, Vec3::ONE);
                     
             let color = Color::new(color_vec.x, color_vec.y, color_vec.z, 1.0);
@@ -27,8 +27,8 @@ pub fn render_scene(camera: &Camera, width: u32, height: u32, shapes: &[Box<dyn 
     return film;
 }
 
-// trace ray for reflection
-fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light], background: Vec3) -> Vec3 {
+// trace ray for reflection and refraction
+fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light], background: Vec3, previous_hit: Option<&Hit>) -> Vec3 {
 
     if depth > MAX_DEPTH {
         return Vec3::ZERO;
@@ -75,7 +75,7 @@ fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light],
         let reflected_ray = Ray::new(hit.p + t*r, r.normalize());
 
         // recursion to get reflected color
-        let reflected_color = trace_ray(&reflected_ray, depth + 1, shapes, lights, background);
+        let reflected_color = trace_ray(&reflected_ray, depth + 1, shapes, lights, background, Some(&hit));
 
         // more k_m, less k_d
         final_color += material.k_m * reflected_color;
@@ -91,6 +91,18 @@ fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light],
         let reflected_ray = Ray::new(hit.p + t*r, r.normalize());
         let mut amount_reflected = 1.0; // total internal reflection
 
+        // for absorption, the longer inside the object, the more light is absorbed
+        // if not entering, this means ray is inside the object, so calculate the distance of the ray
+        let distance_inside = if !entering {if let Some(prev_hit) = previous_hit {(hit.p - prev_hit.p).length()} else {0.0}} else {0.0};
+        // transmittance is the fraction of light that remains after traveling through a material
+        // Beer lambert absorption: T = e ^ (-sigma_a * d)
+        // T = transmittance, sigma_a = absorption, d = distance
+        let transmittance = Vec3::new(
+            (-material.absorption.x * distance_inside).exp(),
+            (-material.absorption.y * distance_inside).exp(),
+            (-material.absorption.z * distance_inside).exp(),
+        );
+
         // calculate refracted direction with Snell's law
         if let Some(refracted_direction) = refract(d, n_f, eta) {
             // if there is refraction, calculate amt reflected w schlick
@@ -98,11 +110,11 @@ fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light],
 
             let refracted_ray = Ray::new(hit.p + t * refracted_direction, refracted_direction.normalize());
 
-            final_color += material.k_t * (1.0 - amount_reflected) * trace_ray(&refracted_ray, depth + 1, shapes, lights, background);
+            final_color += material.k_t * (1.0 - amount_reflected) * transmittance * trace_ray(&refracted_ray, depth + 1, shapes, lights, background, Some(&hit));
         }
 
         // if no refraction, amount_reflected = 1.0 -> total internal reflection
-        final_color += material.k_t * amount_reflected * trace_ray(&reflected_ray, depth + 1, shapes, lights, background);
+        final_color += material.k_t * amount_reflected * transmittance * trace_ray(&reflected_ray, depth + 1, shapes, lights, background, Some(&hit));
 
     }
 

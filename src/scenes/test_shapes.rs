@@ -1,6 +1,6 @@
 use glam::Vec3;
 
-use crate::{camera::Camera, material::{Light, Material}, obj_loader, render, scenes::scene::Scene, shape::{Shape, plane::Plane, polymesh::PolyMesh, sphere::Sphere}, texture::Texture};
+use crate::{camera::Camera, material::{Light, Material}, render, scenes::scene::Scene, shape::{Shape, plane::Plane, polymesh::PolyMesh, sphere::Sphere}, texture::Texture};
 
 pub fn create() -> Result<Scene, Box<dyn std::error::Error>> {
     // height and width of png
@@ -9,22 +9,23 @@ pub fn create() -> Result<Scene, Box<dyn std::error::Error>> {
     let height = 768;
 
     // materials
-    let red = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.3, 0.3, 0.3), 100.0,Vec3::ZERO, Vec3::new(0.5, 0.5, 0.5), 1.0, None);
-    let yellow = Material::new(Vec3::new(1.0, 1.0, 0.0), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
-    let blue = Material::new(Vec3::new(0.2, 0.0, 0.9), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
-    let green = Material::new(Vec3::new(0.2, 0.8, 0.2), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
-    let light_gray = Material::new(Vec3::new(0.7, 0.7, 0.7), Vec3::new(0.1, 0.1, 0.1), 8.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
-    let mirror = Material::new(Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ONE, Vec3::ZERO, 1.0, None);
-    const GLASS: Material = Material{k_d: Vec3::splat(0.02), k_s: Vec3::ONE, p: 140.0, k_m: Vec3::ZERO, k_t: Vec3::splat(0.95), ior: 1.5, texture: None};
+    let red = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.3, 0.3, 0.3), 100.0,Vec3::ZERO, Vec3::new(0.5, 0.5, 0.5), 1.0, Vec3::ZERO, 0.0, None);
+    let yellow = Material::new(Vec3::new(1.0, 1.0, 0.0), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
+    let blue = Material::new(Vec3::new(0.2, 0.0, 0.9), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
+    let green = Material::new(Vec3::new(0.2, 0.8, 0.2), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
+    let light_gray = Material::new(Vec3::new(0.7, 0.7, 0.7), Vec3::new(0.1, 0.1, 0.1), 8.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
+    let mirror = Material::new(Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ONE, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
+    const GLASS: Material = Material{k_d: Vec3::splat(0.02), k_s: Vec3::ONE, p: 140.0, k_m: Vec3::ZERO, k_t: Vec3::splat(0.95), ior: 1.5, absorption: Vec3::ZERO, scattering: 0.0, texture: None};
+    const RED_GLASS: Material = Material{k_d: Vec3::splat(0.02), k_s: Vec3::ONE, p: 140.0, k_m: Vec3::ZERO, k_t: Vec3::splat(0.95), ior: 1.5, absorption: Vec3::new(0.5, 0.0, 0.0), scattering: 0.0, texture: None};
 
-    let shiny1 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 10.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
-    let shiny2 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
-    let shiny3 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 1000.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
-    let shiny4 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 10000.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
+    let shiny1 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 10.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
+    let shiny2 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
+    let shiny3 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 1000.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
+    let shiny4 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 10000.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
 
 
     // shapes
-    let sphere1 = Sphere::new(1.2, Vec3::new(-6.0, 1.0, 0.0), GLASS);
+    let sphere1 = Sphere::new(1.2, Vec3::new(-6.0, 1.0, 0.0), RED_GLASS);
     let sphere2 = Sphere::new(1.2, Vec3::new(-2.0, 1.0, 0.0), yellow.clone());
     let sphere3 = Sphere::new(1.2, Vec3::new(2.0, 1.0, 0.0), blue.clone());
     let sphere4 = Sphere::new(1.2, Vec3::new(6.0, 1.0, 0.0), mirror.clone());

@@ -11,11 +11,11 @@ pub fn create() -> Result<Scene, Box<dyn std::error::Error>> {
     let lights = vec![white_light];
     
     let earth_texture = Texture::load_texture("textures/earth-map.jpg").expect("Could not load earth texture");
-    let earth_material = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, Some(earth_texture));
+    let earth_material = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, Some(earth_texture));
     let earth = Sphere::new(2.5, Vec3::new(0.0, 2.5, 0.0), earth_material);
     let mut shapes: Vec<Box<dyn Shape>> = vec![Box::new(earth)];
     
-    let star_material = Material::new(Vec3::new(10.0, 10.0, 10.0), Vec3::ZERO, 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, None);
+    let star_material = Material::new(Vec3::new(10.0, 10.0, 10.0), Vec3::ZERO, 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
     add_stars(&mut shapes, star_material);
 
     // angle 1

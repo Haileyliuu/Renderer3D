@@ -1,5 +1,5 @@
 use glam::Vec3;
-use crate::{camera::Camera, film::Color, ray::Ray, shape::{Hit, Shape}, texture::Texture};
+use crate::{ray::Ray, shape::{Hit, Shape}, texture::Texture};
 
 #[derive(Clone)]
 pub struct Material {
@@ -9,15 +9,17 @@ pub struct Material {
     pub k_m: Vec3,      // mirror coefficient (0 = not a mirror)
     pub k_t: Vec3,      // transparency (0 = opaque)
     pub ior: f32,       // index of refraction (1.0 = air)
+    pub absorption: Vec3, // how much the light is absorbed while traveling through material
+    pub scattering: f32, // light changed direction when hitting particles
     pub texture: Option<Texture>
 }
 
 impl Material {
     const MAX_DEPTH: i32 = 4;
 
-    pub fn new(k_d: Vec3, k_s: Vec3, p: f32, k_m: Vec3, k_t: Vec3, ior: f32, texture: Option<Texture>) -> Material{
+    pub fn new(k_d: Vec3, k_s: Vec3, p: f32, k_m: Vec3, k_t: Vec3, ior: f32, absorption: Vec3, scattering: f32, texture: Option<Texture>) -> Material{
         
-        Material { k_d, k_s, p, k_m, k_t, ior, texture}
+        Material { k_d, k_s, p, k_m, k_t, ior, absorption, scattering, texture}
     }
 
     // uses Blinn Phong shading to shade pixel 
