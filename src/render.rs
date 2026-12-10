@@ -1,4 +1,6 @@
-use glam::Vec3;
+use std::net::Incoming;
+
+use glam::{Vec3, camera};
 
 use crate::{camera::Camera, film::{Color, Film}, material::Light, ray::Ray, shape::{self, Hit, Shape}};
 
@@ -95,13 +97,30 @@ fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light],
         // if not entering, this means ray is inside the object, so calculate the distance of the ray
         let distance_inside = if !entering {if let Some(prev_hit) = previous_hit {(hit.p - prev_hit.p).length()} else {0.0}} else {0.0};
         // transmittance is the fraction of light that remains after traveling through a material
-        // Beer lambert absorption: T = e ^ (-sigma_a * d)
-        // T = transmittance, sigma_a = absorption, d = distance
+        // Beer lambert absorption: T = e ^ (-sigma_t * d)
+        // T = transmittance (light that survives material), sigma_t = extinction (loss of light), d = distance
+        let sigma_t = material.absorption + material.scattering; // absorption + out-scattering
         let transmittance = Vec3::new(
-            (-material.absorption.x * distance_inside).exp(),
-            (-material.absorption.y * distance_inside).exp(),
-            (-material.absorption.z * distance_inside).exp(),
+            (-sigma_t.x * distance_inside).exp(),
+            (-sigma_t.y * distance_inside).exp(),
+            (-sigma_t.z * distance_inside).exp(),
         );
+
+        // in-scattering
+        let phase_function = 1.0 / (4.0 * std::f32::consts::PI);
+        let scatter_point = if !entering {if let Some(prev_hit) = previous_hit {prev_hit.p + (hit.p - prev_hit.p) * 0.5} else {hit.p}} else {hit.p};
+        let mut incoming_light = Vec3::ZERO;
+
+        for light in lights {
+            let distance_to_light = (light.position - scatter_point).length();
+            incoming_light += (light.intensity) / (distance_to_light * distance_to_light);
+        }
+
+        let scatter_fraction = material.scattering / sigma_t.max(Vec3::splat(0.0001)); // to avoid divide by 0
+        let volume_gain = 200.0;
+
+        let scattered_light = volume_gain * scatter_fraction * phase_function * incoming_light * (Vec3::ONE - transmittance);
+        final_color += scattered_light;
 
         // calculate refracted direction with Snell's law
         if let Some(refracted_direction) = refract(d, n_f, eta) {
@@ -114,7 +133,8 @@ fn trace_ray(ray: &Ray, depth: u32, shapes: &[Box<dyn Shape>], lights: &[Light],
         }
 
         // if no refraction, amount_reflected = 1.0 -> total internal reflection
-        final_color += material.k_t * amount_reflected * transmittance * trace_ray(&reflected_ray, depth + 1, shapes, lights, background, Some(&hit));
+        let reflected_transmittance = if entering {Vec3::ONE} else {transmittance}; // if reflected inside (total internal reflection)
+        final_color += material.k_t * amount_reflected * reflected_transmittance * trace_ray(&reflected_ray, depth + 1, shapes, lights, background, Some(&hit));
 
     }
 

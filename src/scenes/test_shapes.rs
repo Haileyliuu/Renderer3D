@@ -16,7 +16,8 @@ pub fn create() -> Result<Scene, Box<dyn std::error::Error>> {
     let light_gray = Material::new(Vec3::new(0.7, 0.7, 0.7), Vec3::new(0.1, 0.1, 0.1), 8.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
     let mirror = Material::new(Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.3, 0.3, 0.3), 100.0, Vec3::ONE, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
     const GLASS: Material = Material{k_d: Vec3::splat(0.02), k_s: Vec3::ONE, p: 140.0, k_m: Vec3::ZERO, k_t: Vec3::splat(0.95), ior: 1.5, absorption: Vec3::ZERO, scattering: 0.0, texture: None};
-    const RED_GLASS: Material = Material{k_d: Vec3::splat(0.02), k_s: Vec3::ONE, p: 140.0, k_m: Vec3::ZERO, k_t: Vec3::splat(0.95), ior: 1.5, absorption: Vec3::new(0.5, 0.0, 0.0), scattering: 0.0, texture: None};
+    const NO_SCATTERING: Material = Material{k_d: Vec3::splat(0.02), k_s: Vec3::ONE, p: 140.0, k_m: Vec3::ZERO, k_t: Vec3::splat(0.95), ior: 1.0, absorption: Vec3::new(0.7, 0.0, 0.0), scattering: 0.0, texture: None};
+    const SCATTERING: Material = Material{k_d: Vec3::splat(0.02), k_s: Vec3::ONE, p: 140.0, k_m: Vec3::ZERO, k_t: Vec3::splat(0.95), ior: 1.0, absorption: Vec3::new(0.7, 0.0, 0.0), scattering: 0.1, texture: None};
 
     let shiny1 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 10.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
     let shiny2 = Material::new(Vec3::new(0.8, 0.0, 0.0), Vec3::new(0.5, 0.5, 0.5), 100.0, Vec3::ZERO, Vec3::ZERO, 1.0, Vec3::ZERO, 0.0, None);
@@ -25,8 +26,8 @@ pub fn create() -> Result<Scene, Box<dyn std::error::Error>> {
 
 
     // shapes
-    let sphere1 = Sphere::new(1.2, Vec3::new(-6.0, 1.0, 0.0), RED_GLASS);
-    let sphere2 = Sphere::new(1.2, Vec3::new(-2.0, 1.0, 0.0), yellow.clone());
+    let sphere1 = Sphere::new(1.2, Vec3::new(-6.0, 1.0, 0.0), NO_SCATTERING);
+    let sphere2 = Sphere::new(1.2, Vec3::new(-2.0, 1.0, 0.0), SCATTERING);
     let sphere3 = Sphere::new(1.2, Vec3::new(2.0, 1.0, 0.0), blue.clone());
     let sphere4 = Sphere::new(1.2, Vec3::new(6.0, 1.0, 0.0), mirror.clone());
     
@@ -83,7 +84,9 @@ pub fn create() -> Result<Scene, Box<dyn std::error::Error>> {
     let red_light = Light::new(Vec3::new(-4.0, 10.0, 0.0), Vec3::new(0.5, 0.2, 0.2)); // red light
     let green_light = Light::new(Vec3::new(4.0, 10.0, 0.0), Vec3::new(0.2, 0.5, 0.2)); // green light
     let blue_light = Light::new(Vec3::new(4.0, 5.0, 0.0), Vec3::new(0.1, 0.1, 0.5)); // blue light
-    let lights = vec![white_light, blue_light];
+    let first_light = Light::new(Vec3::new(-6.0, 1.0, -2.0), Vec3::new(3.0, 0.0, 0.0));
+    let second_light = Light::new(Vec3::new(-2.0, 1.0, -2.0), Vec3::new(3.0, 0.0, 0.0));
+    let lights = vec![white_light, blue_light, first_light, second_light];
 
     // angle 1
     let camera1 = Camera::new(Vec3::new(0.0, 8.0, 8.0), 

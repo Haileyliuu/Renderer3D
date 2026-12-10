@@ -1,6 +1,7 @@
 use core::fmt;
 use glam::{Mat4, Vec3};
 
+#[derive(Clone, Copy)]
 pub struct Ray {
     origin: Vec3,
     direction: Vec3,

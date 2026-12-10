@@ -35,6 +35,10 @@ impl Shape for Sphere {
         &self.material
     }
 
+    fn set_material(&mut self, material: Material) {
+        self.material = material;
+    }
+
     // if ray intersects with sphere, return nearest hit between t_min and t_max
     fn hit(&self, ray: &Ray, t_min: f32, t_max: f32) -> Option<Hit> {
         // put p = e + td into sphere equation (p − c) · (p − c) − R^2 = 0

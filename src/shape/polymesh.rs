@@ -1,3 +1,5 @@
+use std::panic::Location;
+
 use glam::{Mat4, Vec2, Vec3};
 use crate::{material::Material, ray::Ray, shape::{Hit, Shape}, texture::{self, Texture}};
 
@@ -113,10 +115,19 @@ impl Shape for PolyMesh {
         &self.material
     }
 
+    fn set_material(&mut self, material: Material) {
+        self.material = material;
+    }
+
     // return the closest hit where the ray hit the mesh
     fn hit(&self, ray: &Ray, t_min: f32, t_max: f32) -> Option<Hit> {
-        let d = ray.get_direction();
-        let e = ray.get_origin(); 
+        let inverse_transform = self.transform.inverse();
+
+        let mut local_ray = *ray;
+        local_ray.transform(inverse_transform);
+
+        let d = local_ray.get_direction();
+        let e = local_ray.get_origin(); 
         
         let mut best: Option<Hit> = None;
         let mut closest = t_max;
@@ -126,11 +137,17 @@ impl Shape for PolyMesh {
             let vertices = self.corners(i);
             let (a, b, c) = (vertices[0], vertices[1], vertices[2]);
             // if hit was closest, save t, get shading normal, and save hit 
-            if let Some((t, beta, gamma, n)) = Self::hit_triangle(a, b, c, ray, t_min, closest) {
+            if let Some((t, beta, gamma, n)) = Self::hit_triangle(a, b, c, &local_ray, t_min, closest) {
                 closest = t;
-                let normal = self.shading_normal(i, beta, gamma, n);
+
+                let local_point = e + t * d;
+                let world_point = self.transform.transform_point3(local_point);
+
+                let local_shading_normal = self.shading_normal(i, beta, gamma, n);
+                let world_normal = inverse_transform.transpose().transform_vector3(local_shading_normal).normalize();
+                
                 let uv = self.uv_at(i, beta, gamma);
-                best = Some(Hit {t , p: e + t * d, n: normal, uv})
+                best = Some(Hit {t , p: world_point, n: world_normal, uv})
             }
         }
         best

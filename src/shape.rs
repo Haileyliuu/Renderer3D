@@ -7,11 +7,26 @@ use crate::{material::Material, ray::Ray};
 
 pub trait Shape {
     // methods automatically public bc trait is pub
+
+    fn scale(&mut self, amount: f32) {
+        self.transform(Mat4::from_scale(Vec3::splat(amount)));
+    }
+
+    fn translate(&mut self, offset: Vec3) {
+        self.transform(Mat4::from_translation(offset));
+    }
+
+    fn rotate_y(&mut self, angle_degrees: f32) {
+        let angle = angle_degrees.to_radians();
+
+        self.transform(Mat4::from_rotation_y(angle));
+    }
     
     // to store its translate, rotation, scale
     fn transform(&mut self, m: Mat4);
 
     fn get_material(&self) -> &Material;
+    fn set_material(&mut self, material: Material);
 
     // returns nearest hit between tmin, tmax
     fn hit(&self, ray: &Ray, t_min: f32, t_max: f32) -> Option<Hit>; 
